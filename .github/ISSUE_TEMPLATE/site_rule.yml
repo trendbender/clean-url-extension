@@ -1,0 +1,44 @@
+name: A site is not cleaned
+description: Links from a specific site keep their tracking parameters.
+title: "Site rule: "
+labels: ["site-rule"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Clean URL strips tracking parameters it knows. Global rules (`utm_*`, `gclid`, `fbclid` and 50+ more)
+        work everywhere; parameters used by one site only need a rule for that site.
+        Real links help most — paste them as they are, we only read the parameter names.
+  - type: input
+    id: site
+    attributes:
+      label: Site
+      placeholder: mercadolivre.com.br
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Example links
+      description: One or two links from that site, exactly as it generated them. Remove anything private first.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: params
+    attributes:
+      label: Parameters that should go
+      description: If you know which ones are tracking, name them. Leave empty if unsure, we will check.
+      placeholder: matt_tool, matt_word
+  - type: textarea
+    id: keep
+    attributes:
+      label: Parameters that must stay
+      description: Anything the page needs to open correctly (size, page number, search query, access token).
+      placeholder: quantity, pdp_filters
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you send
+      options:
+        - label: I opened the extension popup on that site and the "Clean URL" field still shows the parameters.

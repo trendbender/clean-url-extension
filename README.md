@@ -32,7 +32,19 @@ No external services, servers, or third-party APIs are used.
 Privacy policy:  
 https://raw.githubusercontent.com/trendbender/clean-url-extension/main/privacy.md
 
+## Requests and roadmap
+
+Every request is a public issue, so you can see what was asked, what shipped and what we turned down:
+
+- [Open a request](https://github.com/trendbender/clean-url-extension/issues/new/choose) — a bug, an idea, or a site whose links are not cleaned.
+- [All requests](https://github.com/trendbender/clean-url-extension/issues) — add a 👍 to the one you need.
+- The same list, grouped by status, is on the extension page: https://4queries.com/tools/clean-url-extension/#requests
+
+A site rule is the most useful report: paste one or two links the site generated, and say which
+parameters must stay. Parameters used by a single site need a rule for that site; global rules
+(`utm_*`, `gclid`, `fbclid` and 50+ more) already work everywhere.
+
 ## Support
 
-If you have questions or suggestions, please open an issue:  
-https://github.com/trendbender/clean-url-extension/issues
+No GitHub account? There is a short form on the extension page:
+https://4queries.com/tools/clean-url-extension/#feedback

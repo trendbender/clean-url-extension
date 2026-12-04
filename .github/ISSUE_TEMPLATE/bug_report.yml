@@ -1,0 +1,27 @@
+name: Bug report
+description: Something does not work the way it should.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Link it happened on
+      description: Paste it as it was. Remove anything private first.
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      description: chrome://extensions -> Clean URL. The current store version is shown on the listing page.
+      placeholder: "1.5.5"
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: Chrome 141, Windows 11

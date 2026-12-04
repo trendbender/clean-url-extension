@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Send feedback without a GitHub account
+    url: https://4queries.com/tools/clean-url-extension/#feedback
+    about: A short form on the extension's page. You can attach screenshots and leave your email if you want a reply.
+  - name: Install or rate the extension
+    url: https://chromewebstore.google.com/detail/bhapipgpnedlkjkfhgkhegjkfmhmicik
+    about: Chrome Web Store listing.
