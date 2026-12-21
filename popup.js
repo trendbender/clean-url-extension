@@ -10,6 +10,7 @@ const els = {
   toggleClickIds: document.getElementById("toggleClickIds"),
   toggleRef: document.getElementById("toggleRef"),
   toggleTextFragment: document.getElementById("toggleTextFragment"),
+  toggleStrict: document.getElementById("toggleStrict"),
 
   btnCopyClean: document.getElementById("btnCopyClean"),
   btnCopyOriginal: document.getElementById("btnCopyOriginal"),
@@ -60,6 +61,7 @@ async function loadSettings() {
     removeClickIds: data.removeClickIds ?? true,
     removeRef: data.removeRef ?? true,
     removeTextFragment: data.removeTextFragment ?? true,
+    strictMode: data.strictMode ?? false,
   };
 }
 
@@ -73,6 +75,7 @@ function readSettingsFromUI() {
     removeClickIds: !!els.toggleClickIds.checked,
     removeRef: !!els.toggleRef.checked,
     removeTextFragment: !!els.toggleTextFragment.checked,
+    strictMode: !!els.toggleStrict.checked,
   };
 }
 
@@ -109,6 +112,7 @@ function wireEvents() {
   els.toggleClickIds.addEventListener("change", onToggle);
   els.toggleRef.addEventListener("change", onToggle);
   els.toggleTextFragment.addEventListener("change", onToggle);
+  els.toggleStrict.addEventListener("change", onToggle);
 
   els.btnCopyClean.addEventListener("click", async () => {
     try {
@@ -146,6 +150,7 @@ function wireEvents() {
   els.toggleClickIds.checked = settings.removeClickIds;
   els.toggleRef.checked = settings.removeRef;
   els.toggleTextFragment.checked = settings.removeTextFragment;
+  els.toggleStrict.checked = settings.strictMode;
 
   const url = await getActiveTabUrl();
   render(settings, url);

@@ -41,6 +41,12 @@
   "toggleTextFragments": {
     "message": "Eliminar fragmentos de texto (#:~:text=)"
   },
+  "toggleStrict": {
+    "message": "Modo estricto: conservar solo lo que la página necesita"
+  },
+  "toggleStrictHint": {
+    "message": "Elimina todos los demás parámetros. Limpia más, pero puede romper enlaces en sitios sin lista de excepciones. El resultado se muestra arriba antes de copiar."
+  },
   "btnCopyClean": {
     "message": "Copiar limpia"
   },

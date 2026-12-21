@@ -41,6 +41,12 @@
   "toggleTextFragments": {
     "message": "移除文本片段 (#:~:text=)"
   },
+  "toggleStrict": {
+    "message": "严格模式 — 只保留页面需要的参数"
+  },
+  "toggleStrictHint": {
+    "message": "移除其余所有参数。清理更彻底，但在没有保留名单的网站上可能会让链接失效。复制前可在上方查看结果。"
+  },
   "btnCopyClean": {
     "message": "复制干净网址"
   },

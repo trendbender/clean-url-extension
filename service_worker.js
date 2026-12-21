@@ -10,6 +10,7 @@ async function loadSettings() {
     removeClickIds: data.removeClickIds ?? true,
     removeRef: data.removeRef ?? true,
     removeTextFragment: data.removeTextFragment ?? true,
+    strictMode: data.strictMode ?? false,
   };
 }
 

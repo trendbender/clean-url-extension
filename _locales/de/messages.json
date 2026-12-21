@@ -41,6 +41,12 @@
   "toggleTextFragments": {
     "message": "Textfragmente entfernen (#:~:text=)"
   },
+  "toggleStrict": {
+    "message": "Strenger Modus – nur behalten, was die Seite braucht"
+  },
+  "toggleStrictHint": {
+    "message": "Entfernt alle übrigen Parameter. Gründlicher, kann Links auf Seiten ohne Ausnahmeliste aber unbrauchbar machen. Das Ergebnis steht oben, bevor Sie kopieren."
+  },
   "btnCopyClean": {
     "message": "Sauber kopieren"
   },

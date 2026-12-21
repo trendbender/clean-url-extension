@@ -15,6 +15,11 @@ export const DEFAULT_SETTINGS = {
   removeClickIds: true,
   removeRef: true,
   removeTextFragment: true,
+  // Opt-in. Keeps only the parameters a page is known to need and drops every
+  // other one, instead of dropping only the names the rules recognise. It can
+  // break a site the rules have no keep-list for, so it ships off by default
+  // and the popup always shows the result before anything is copied.
+  strictMode: false,
 };
 
 // ── Rule loading ────────────────────────────────────────────────────────────
@@ -34,12 +39,18 @@ export function compileRules(raw) {
     refTracking: new Set(lower(raw.refTracking)),
     trackingPrefixes: lower(raw.trackingPrefixes),
     siteTracking: new Set(lower(raw.siteTracking)),
+    strictKeep: new Set(lower(raw.strictKeep)),
     hostRules: (Array.isArray(raw.hostRules) ? raw.hostRules : []).map((r) => ({
       name: r.name || "",
       domains: lower(r.domains),
       domainsAnyTld: lower(r.domainsAnyTld),
       excludeHosts: lower(r.excludeHosts),
       params: new Set(lower(r.params)),
+      // Families like Mercado Libre's `matt_*` run to dozens of names that
+      // change per campaign, so a host rule can match by prefix too.
+      paramPrefixes: lower(r.paramPrefixes),
+      // Only consulted in strict mode: the names this host actually needs.
+      keepParams: new Set(lower(r.keepParams)),
     })),
   };
 }
@@ -72,13 +83,13 @@ function underAnyTld(host, base) {
   return tail.length <= 2 && tail.every((l) => /^[a-z]{2,}$/.test(l));
 }
 
-function hostParamsFor(host, rules) {
+function hostRuleFor(host, rules) {
   for (const rule of rules.hostRules) {
     if (rule.excludeHosts.some((e) => underDomain(host, e))) continue;
     const hit =
       rule.domains.some((d) => underDomain(host, d)) ||
       rule.domainsAnyTld.some((b) => underAnyTld(host, b));
-    if (hit) return rule.params;
+    if (hit) return rule;
   }
   return null;
 }
@@ -90,6 +101,90 @@ export function isValidHttpUrl(url) {
   } catch {
     return false;
   }
+}
+
+// ── The decision for a single parameter name ────────────────────────────────
+// `name` must already be lowercased. Shared by the query string and the
+// fragment so the two can never drift apart.
+
+function isTracking(name, settings, rules, hostRule) {
+  // Absolute protection: destination parameters, access tokens and core
+  // content identifiers are never removed, whatever the lists below say.
+  if (rules.neverStrip.has(name)) return false;
+
+  if (settings.removeUtm && rules.campaignPrefixes.some((p) => name.startsWith(p))) return true;
+  if (settings.removeClickIds && rules.clickIds.has(name)) return true;
+  if (settings.removeRef) {
+    if (rules.refTracking.has(name) || rules.siteTracking.has(name)) return true;
+    if (rules.trackingPrefixes.some((p) => name.startsWith(p))) return true;
+    if (hostRule) {
+      if (hostRule.params.has(name)) return true;
+      if (hostRule.paramPrefixes.some((p) => name.startsWith(p))) return true;
+    }
+  }
+  return false;
+}
+
+// Strict mode: a name survives only if some keep-list names it AND no rule
+// calls it tracking. The blocklist still wins, so `s` on x.com goes even
+// though short names are otherwise kept.
+function keptByStrictMode(name, settings, rules, hostRule) {
+  if (isTracking(name, settings, rules, hostRule)) return false;
+  if (rules.neverStrip.has(name)) return true;
+  if (hostRule && hostRule.keepParams.has(name)) return true;
+  return rules.strictKeep.has(name);
+}
+
+function safeDecode(s) {
+  try {
+    return decodeURIComponent(s.replace(/\+/g, " "));
+  } catch {
+    return s;
+  }
+}
+
+// ── Fragment ────────────────────────────────────────────────────────────────
+// Single-page shops (Mercado Livre is the loud example) move the whole
+// tracking payload behind `#`, where a query-string cleaner never looks.
+// Only the blocklist runs here, never strict mode: an OAuth implicit-flow
+// response also lives in the fragment, and allowlisting it would break logins.
+//
+// The pairs are filtered as raw text instead of going through URLSearchParams,
+// because re-serialising would re-encode names the page may read verbatim.
+
+function cleanFragment(u, settings, rules, hostRule) {
+  const hash = u.hash;
+  if (hash.length < 2) return 0;
+
+  const qIdx = hash.indexOf("?");
+  let prefix, body;
+  if (qIdx !== -1) {
+    // `#/route?a=b` — an SPA route with its own query string.
+    prefix = hash.slice(0, qIdx + 1);
+    body = hash.slice(qIdx + 1);
+  } else {
+    prefix = "#";
+    body = hash.slice(1);
+    // A bare `#anchor` or a `#/route/42` is not a parameter list.
+    if (!body.includes("=") || body.includes("/")) return 0;
+  }
+  if (!body.includes("=")) return 0;
+
+  const pairs = body.split("&");
+  const kept = pairs.filter((pair) => {
+    const eq = pair.indexOf("=");
+    if (eq === -1) return true; // a flag, not a named value — leave it
+    const name = safeDecode(pair.slice(0, eq)).toLowerCase();
+    return !isTracking(name, settings, rules, hostRule);
+  });
+
+  const removed = pairs.length - kept.length;
+  if (!removed) return 0;
+
+  const rest = kept.join("&");
+  if (rest) u.hash = prefix + rest;
+  else u.hash = prefix === "#" ? "" : prefix.slice(0, -1); // drop the trailing "?"
+  return removed;
 }
 
 // Returns { clean, removed, safe }. On any doubt it fails safe to the original URL.
@@ -111,35 +206,18 @@ export function cleanUrl(original, settings, rules) {
     return { clean: original, removed: 0, safe: false };
   }
 
-  const hostParams = settings.removeRef ? hostParamsFor(u.hostname.toLowerCase(), rules) : null;
+  const hostRule = settings.removeRef ? hostRuleFor(u.hostname.toLowerCase(), rules) : null;
+  // Strict mode needs the keep-list even when the ref toggle is off.
+  const keepRule = hostRule || hostRuleFor(u.hostname.toLowerCase(), rules);
 
   const toDelete = [];
   for (const [key] of u.searchParams) {
     const k = key.toLowerCase();
-
-    // Absolute protection: destination parameters, access tokens and core
-    // content identifiers are never removed, whatever the lists below say.
-    if (rules.neverStrip.has(k)) continue;
-
-    if (settings.removeUtm && rules.campaignPrefixes.some((p) => k.startsWith(p))) {
-      toDelete.push(key);
+    if (settings.strictMode) {
+      if (!keptByStrictMode(k, settings, rules, keepRule)) toDelete.push(key);
       continue;
     }
-    if (settings.removeClickIds && rules.clickIds.has(k)) {
-      toDelete.push(key);
-      continue;
-    }
-    if (settings.removeRef) {
-      if (
-        rules.refTracking.has(k) ||
-        rules.siteTracking.has(k) ||
-        (hostParams && hostParams.has(k)) ||
-        rules.trackingPrefixes.some((p) => k.startsWith(p))
-      ) {
-        toDelete.push(key);
-        continue;
-      }
-    }
+    if (isTracking(k, settings, rules, hostRule)) toDelete.push(key);
   }
 
   // delete removes ALL instances of that key
@@ -153,6 +231,8 @@ export function cleanUrl(original, settings, rules) {
     u.hash = before === "#" ? "" : before;
     removed += 1;
   }
+
+  removed += cleanFragment(u, settings, rules, hostRule);
 
   const out = u.toString();
 

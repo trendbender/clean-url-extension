@@ -16,8 +16,8 @@ let pass = 0;
 const failures = [];
 
 // `gone` = params that must disappear. `kept` = params that must survive.
-function check(label, url, { gone = [], kept = [] }) {
-  const out = cleanUrl(url, DEFAULT_SETTINGS, rules);
+function check(label, url, { gone = [], kept = [] }, settings = DEFAULT_SETTINGS) {
+  const out = cleanUrl(url, settings, rules);
   const params = new URL(out.clean).searchParams;
   const problems = [];
   for (const p of gone) if (params.has(p)) problems.push(`"${p}" should be stripped but survived`);
@@ -172,6 +172,80 @@ else failures.push("missing rules must fail safe to the original URL");
 const nonHttp = cleanUrl("chrome://settings", DEFAULT_SETTINGS, rules);
 if (nonHttp.clean === "chrome://settings" && nonHttp.safe === true) pass++;
 else failures.push("non-http URLs must pass through untouched");
+
+// ── Tracking that lives behind the # ───────────────────────────────────────
+// Only an exact-output check proves the fragment was rebuilt correctly.
+
+function checkExact(label, url, expected, settings = DEFAULT_SETTINGS) {
+  const out = cleanUrl(url, settings, rules);
+  if (out.clean === expected && out.safe) pass++;
+  else failures.push(`${label}\n    got      ${out.clean}\n    expected ${expected}${out.safe ? "" : "\n    fail-safe triggered"}`);
+}
+
+const STRICT = { ...DEFAULT_SETTINGS, strictMode: true };
+
+checkExact("UTM in the fragment is removed, the rest of the fragment stays",
+  "https://example.com/p#utm_source=mail&view=grid",
+  "https://example.com/p#view=grid");
+checkExact("an OAuth implicit-flow fragment keeps its token",
+  "https://app.example.com/#access_token=ya29.secret&token_type=bearer&utm_source=mail",
+  "https://app.example.com/#access_token=ya29.secret&token_type=bearer");
+checkExact("strict mode never allowlists the fragment, so the token survives there too",
+  "https://app.example.com/#access_token=ya29.secret&token_type=bearer&utm_source=mail",
+  "https://app.example.com/#access_token=ya29.secret&token_type=bearer", STRICT);
+checkExact("a plain anchor is not a parameter list",
+  "https://example.com/doc#section-3", "https://example.com/doc#section-3");
+checkExact("an SPA route keeps its path and its own query string",
+  "https://app.example.com/#/dashboard/42?tab=stats&utm_campaign=x",
+  "https://app.example.com/#/dashboard/42?tab=stats");
+checkExact("fragment encoding is preserved for the pairs that stay",
+  "https://example.com/#where=S%C3%A3o%20Paulo&gclid=123",
+  "https://example.com/#where=S%C3%A3o%20Paulo");
+
+// ── Latin America ──────────────────────────────────────────────────────────
+
+const ML = "https://www.mercadolivre.com.br/apple-iphone-15/p/MLB1021989556" +
+  "?pdp_filters=item_id%3AMLB387&matt_tool=19967814&matt_word=&cq_src=google_ads&gad_source=1" +
+  "#polycard_client=search-nordic&searchVariation=MLB102&position=1&search_layout=stack" +
+  "&type=product&tracking_id=5a0cd04e&wid=MLB387&sid=search";
+checkExact("Mercado Livre: ad block and search telemetry go, the seller offer stays",
+  ML, "https://www.mercadolivre.com.br/apple-iphone-15/p/MLB1021989556?pdp_filters=item_id%3AMLB387#wid=MLB387");
+check("Mercado Libre matches across country TLDs",
+  "https://www.mercadolibre.com.ar/producto/p/MLA1?matt_tool=1&cq_cmp=2&position=3",
+  { gone: ["matt_tool", "cq_cmp", "position"] });
+check("api.mercadolibre.com is excluded", "https://api.mercadolibre.com/items?position=3&type=x",
+  { kept: ["position", "type"] });
+checkExact("Shopee: share tokens go, the product path is untouched",
+  "https://shopee.com.br/Fone-i.345.678?sp_atk=9f1a&xptdk=9f1a&is_from_login=true&uls_trackid=51b2",
+  "https://shopee.com.br/Fone-i.345.678");
+checkExact("Americanas: affiliate tag and the pfm_ shelf block go",
+  "https://www.americanas.com.br/produto/123?opn=YSMESP&epar=bp_pl&pfm_carac=todas&pfm_index=0&pfm_pos=grid",
+  "https://www.americanas.com.br/produto/123");
+check("Magazine Luiza keeps the seller, drops the affiliate",
+  "https://www.magazineluiza.com.br/geladeira/p/2351234/ed/refr/?partner_id=47325&seller_id=magazineluiza",
+  { gone: ["partner_id"], kept: ["seller_id"] });
+check("the current Instagram share id is a click id",
+  "https://example.com/post?igsh=MzRlODBiNWFlZA%3D%3D&keep=1",
+  { gone: ["igsh"], kept: ["keep"] });
+check("e-mail platforms identify the subscriber",
+  "https://example.com/?_kx=abc&ml_subscriber=42&vgo_ee=x%40y.z&keep=1",
+  { gone: ["_kx", "ml_subscriber", "vgo_ee"], kept: ["keep"] });
+
+// ── Strict mode (opt-in allowlist) ─────────────────────────────────────────
+
+check("strict mode drops the Amazon affiliate tag and unknown params",
+  "https://www.amazon.com.br/dp/B01?tag=affiliate-20&k=iphone&mysteryparam=1",
+  { gone: ["tag", "mysteryparam"], kept: ["k"] }, STRICT);
+check("strict mode keeps what a page needs",
+  "https://www.youtube.com/watch?v=abc&t=42&list=PL1&index=3&si=x",
+  { gone: ["si"], kept: ["v", "t", "list", "index"] }, STRICT);
+check("strict mode never touches tokens or the search query",
+  "https://example.com/callback?code=abc&state=xyz&q=test&utm_source=mail&junk=1",
+  { gone: ["utm_source", "junk"], kept: ["code", "state", "q"] }, STRICT);
+check("the blocklist still wins over the keep-list in strict mode",
+  "https://x.com/user/status/1?s=20&t=abc", { gone: ["s", "t"] }, STRICT);
+check("default mode keeps an unknown parameter",
+  "https://example.com/?mysteryparam=1&utm_source=x", { gone: ["utm_source"], kept: ["mysteryparam"] });
 
 // ── Report ──────────────────────────────────────────────────────────────────
 console.log(`rules ${rules.rulesVersion} | ${pass} passed, ${failures.length} failed`);

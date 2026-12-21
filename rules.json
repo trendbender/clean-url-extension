@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-10-03",
+  "rulesVersion": "2026-12-21",
   "_comment": "Data only. No code, no regular expressions. cleaner.js holds all logic; this file only names parameters. Keep every parameter name lowercase: the engine lowercases the name it reads from the URL before matching, so an entry with a capital letter silently never matches.",
 
   "_neverStripComment": "Absolute protection. These are never removed, whatever any other list says, and a future remotely-loaded rules file must not be able to override them. Three classes: destination parameters that hold the actual target address, access and security tokens, and core content identifiers.",
@@ -25,7 +25,7 @@
     "yclid",
     "bd_vid",
     "srsltid",
-    "igshid",
+    "igshid", "igsh",
     "epik",
     "cjevent",
     "irclickid",
@@ -36,7 +36,9 @@
     "li_fat_id",
     "_branch_match_id",
     "vero_id",
-    "isappinstalled"
+    "isappinstalled",
+    "sccid",
+    "rdt_cid"
   ],
 
   "refTracking": [
@@ -49,7 +51,8 @@
     "mkt_tok",
     "elqtrack", "elqtrackid",
     "oly_anon_id", "oly_enc_id",
-    "vero_conv"
+    "vero_conv",
+    "_kx", "ml_subscriber", "ml_subscriber_hash", "vgo_ee"
   ],
 
   "trackingPrefixes": ["mc_", "pk_", "mtm_", "matomo_", "piwik_", "hsa_"],
@@ -57,6 +60,22 @@
   "siteTracking": [
     "lipi", "lici", "trk", "trkinfo", "refid",
     "midtoken", "midsig", "otptoken", "originalreferer"
+  ],
+
+  "_strictKeepComment": "Only consulted in strict mode, where a parameter survives only if a keep-list names it. These are names that carry page state rather than identity. A host rule that calls one of them tracking still wins, so `s` survives on an unknown site but still goes on x.com. Deliberately NOT here: `tag` (Amazon affiliate id) and anything holding an address or an e-mail.",
+  "strictKeep": [
+    "v", "t", "p", "page", "pg", "pagina", "start", "offset", "limit", "per_page",
+    "sort", "sortby", "order", "orderby", "filter", "filters",
+    "lang", "language", "locale", "hl", "currency", "country", "region",
+    "search", "query", "keyword", "keywords", "s",
+    "tab", "view", "mode", "type", "list", "index",
+    "item", "itemid", "item_id", "product", "product_id", "sku",
+    "variant", "variation", "color", "colour", "size", "qty", "quantity",
+    "price", "min", "max", "brand", "category", "cat", "categories",
+    "section", "topic", "thread", "post", "comment", "reply",
+    "user", "username", "profile", "slug", "name", "title",
+    "year", "month", "day", "date", "from", "to",
+    "step", "version", "format", "file", "path", "preview", "edit", "action", "status"
   ],
 
   "hostRules": [
@@ -68,12 +87,14 @@
     {
       "name": "YouTube",
       "domains": ["youtube.com", "youtu.be"],
-      "params": ["si", "pp", "feature", "ab_channel"]
+      "params": ["si", "pp", "feature", "ab_channel"],
+      "keepParams": ["v", "t", "list", "index", "time_continue", "start_radio"]
     },
     {
       "name": "Amazon",
       "domainsAnyTld": ["amazon"],
-      "params": ["qid", "sr", "sprefix", "crid", "ref_", "content-id", "dib", "dib_tag", "th", "psc", "pd_rd_r", "pd_rd_w", "pd_rd_wg", "pf_rd_p", "pf_rd_r", "pf_rd_s", "pf_rd_t", "pf_rd_i"]
+      "params": ["qid", "sr", "sprefix", "crid", "ref_", "content-id", "dib", "dib_tag", "th", "psc", "pd_rd_r", "pd_rd_w", "pd_rd_wg", "pf_rd_p", "pf_rd_r", "pf_rd_s", "pf_rd_t", "pf_rd_i"],
+      "keepParams": ["k", "node", "i", "rh", "s", "language", "currency", "page"]
     },
     {
       "name": "IMDb",
@@ -144,12 +165,53 @@
     {
       "name": "eBay",
       "domainsAnyTld": ["ebay"],
-      "params": ["_trkparms", "_trksid", "hash", "mkevt", "mkcid", "mkrid", "campid", "toolid", "customid"]
+      "params": ["_trkparms", "_trksid", "hash", "mkevt", "mkcid", "mkrid", "campid", "toolid", "customid"],
+      "keepParams": ["_nkw", "_sacat", "_pgn", "_sop", "_from", "epid", "var"]
     },
     {
       "name": "Facebook",
       "domains": ["facebook.com"],
       "params": ["mibextid", "comment_tracking", "notif_t", "notif_id", "__tn__", "__cft__[0]", "ref"]
+    },
+    {
+      "name": "Mercado Livre / Mercado Libre",
+      "_note": "The loudest case of tracking that lives behind the # instead of in the query string: a product link copied out of search carries polycard_client, position, search_layout, tracking_id and sid in the fragment, which a query-string-only cleaner never sees. matt_* is the Mercado Ads campaign block (around twenty names, empty ones included) and cq_* is the Google Ads template block, so both match by prefix. pdp_filters and wid are deliberately KEPT: they pin which seller's offer the product page opens on, so dropping them can quietly change the price the recipient sees - exactly the invisible-failure class neverStrip exists for. searchVariation is search context, not the variation picker (that is `variation`), so it goes. `from` is left alone, as on Bilibili: it is a traffic-source label that holds no identifier.",
+      "domainsAnyTld": ["mercadolivre", "mercadolibre"],
+      "excludeHosts": ["api.mercadolibre.com", "auth.mercadolivre.com.br", "auth.mercadolibre.com"],
+      "params": [
+        "polycard_client", "position", "search_layout", "type", "tracking_id", "sid",
+        "searchvariation", "deal_print_id", "da_id", "is_advertising", "ads_premium",
+        "advertising_id", "promoted", "backend_model",
+        "c_id", "c_uid", "c_element_order", "c_campaign"
+      ],
+      "paramPrefixes": ["matt_", "cq_", "reco_"],
+      "keepParams": ["pdp_filters", "wid", "variation", "quantity", "item_id", "category_id"]
+    },
+    {
+      "name": "Shopee",
+      "_note": "Product and shop ids live in the path (/name-i.SHOPID.ITEMID), so the query string is share and ad context: sp_atk and xptdk are per-share tokens, uls_trackid a session id. shopid / itemid are kept because some Shopee URL forms carry the product there.",
+      "domainsAnyTld": ["shopee"],
+      "params": [
+        "sp_atk", "xptdk", "uls_trackid", "publish_id", "is_from_login",
+        "ad_keyword", "adsid", "campaignid", "is_ads", "from_source",
+        "stm_medium", "stm_source", "af_siteid", "gads_t_sig"
+      ],
+      "keepParams": ["shopid", "itemid", "keyword", "page", "sortby", "facet", "categoryids", "filters"]
+    },
+    {
+      "name": "Americanas / Submarino / Shoptime",
+      "_note": "One platform behind three Brazilian storefronts. opn and epar are the affiliate and campaign tags; the pfm_* block records which shelf, page and grid position you clicked, so it matches by prefix.",
+      "domains": ["americanas.com.br", "submarino.com.br", "shoptime.com.br"],
+      "params": ["opn", "epar"],
+      "paramPrefixes": ["pfm_"],
+      "keepParams": ["conteudo", "ordenacao", "offset", "limite", "filtro", "cor", "tamanho"]
+    },
+    {
+      "name": "Magazine Luiza",
+      "_note": "partner_id is the affiliate tag. seller_id is KEPT: it selects which seller's offer the page opens on.",
+      "domains": ["magazineluiza.com.br", "magalu.com"],
+      "params": ["partner_id"],
+      "keepParams": ["seller_id", "page", "filters", "sort", "term"]
     }
   ]
 }

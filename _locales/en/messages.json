@@ -44,6 +44,12 @@
   "toggleTextFragments": {
     "message": "Remove text fragments (#:~:text=)"
   },
+  "toggleStrict": {
+    "message": "Strict mode — keep only what the page needs"
+  },
+  "toggleStrictHint": {
+    "message": "Removes every other parameter. Cleans more, but can break links on sites with no keep-list. The result is shown above before you copy it."
+  },
   "btnCopyClean": {
     "message": "Copy Clean"
   },

@@ -11,7 +11,9 @@ It helps you quickly clean links by removing UTM tags, click IDs, and other comm
 - Remove UTM parameters (`utm_*`)
 - Remove click IDs (`gclid`, `fbclid`, etc.)
 - Remove 50+ known ad / analytics parameters (`srsltid`, `igshid`, `mkt_tok`, HubSpot, Matomo, …)
-- Site-specific cleanup (LinkedIn, Google, YouTube, Amazon, AliExpress, X/Twitter, TikTok, Spotify, Reddit, eBay, Facebook)
+- Site-specific cleanup (LinkedIn, Google, YouTube, Amazon, IMDb, AliExpress, X/Twitter, TikTok, Spotify, Reddit, eBay, Facebook, Mercado Livre/Libre, Shopee, Americanas, Magazine Luiza, Taobao, Baidu, Bilibili, Xiaohongshu, Weibo)
+- Clean tracking that hides behind the `#` fragment, where query-string cleaners never look (Mercado Livre puts its whole search payload there)
+- Strict mode, opt-in: keep only the parameters a page needs and drop every other one
 - Strip text-fragment directives (`#:~:text=`)
 - One-click clean & copy
 - Available in 7 languages (English, Русский, Español, Deutsch, Français, Português BR, 简体中文)
