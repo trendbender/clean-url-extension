@@ -3,7 +3,7 @@ O Clean URL ajuda você a remover parâmetros de rastreamento dos links antes de
 ✔ Remove tags UTM (utm_source, utm_medium, utm_campaign, utm_term)
 ✔ Remove IDs de clique de anúncios (gclid, fbclid, msclkid e mais)
 ✔ Remove IDs de compras e e-mail/marketing (srsltid, mc_*, mkt_tok)
-✔ Remove parâmetros de referência e rastreamento (ref, igshid e mais de 50 outros)
+✔ Remove parâmetros de referência e rastreamento (ref_src, igshid e mais de 50 outros)
 ✔ Limpeza inteligente por site para os principais sites de busca, redes sociais, vídeo e compras — sem quebrar o link
 ✔ Remove fragmentos "scroll-to-text" (#:~:text=)
 ✔ Funciona totalmente local — sem coleta de dados, sem análise

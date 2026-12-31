@@ -3,7 +3,7 @@ Clean URL entfernt Tracking-Parameter aus Links, bevor du sie teilst.
 ✔ Entfernt UTM-Tags (utm_source, utm_medium, utm_campaign, utm_term)
 ✔ Entfernt Werbe-Klick-IDs (gclid, fbclid, msclkid und mehr)
 ✔ Entfernt Shopping- und E-Mail-/Marketing-IDs (srsltid, mc_*, mkt_tok)
-✔ Entfernt Referral- und Tracking-Parameter (ref, igshid und über 50 weitere)
+✔ Entfernt Referral- und Tracking-Parameter (ref_src, igshid und über 50 weitere)
 ✔ Intelligente seitenspezifische Bereinigung für große Such-, Social-, Video- und Shopping-Seiten — ohne den Link zu zerstören
 ✔ Entfernt „Scroll-to-Text"-Fragmente (#:~:text=)
 ✔ Arbeitet vollständig lokal — keine Datenerfassung, keine Analyse
